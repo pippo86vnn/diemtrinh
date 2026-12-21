@@ -94,48 +94,6 @@ export function playWrongSound() {
   }
 }
 
-export function playMelodyNote(freq) {
-  try {
-    const ctx = getAudioCtx();
-    if (!ctx) return;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(freq, ctx.currentTime);
-    gain.gain.setValueAtTime(0.14, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.42);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
-  } catch {
-    // Ignore audio context errors
-  }
-}
-
-export function speakText(text, onUnsupported) {
-  try {
-    if (!('speechSynthesis' in window)) {
-      if (onUnsupported) onUnsupported();
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text.replace(/"/g, ''));
-    utter.lang = 'vi-VN';
-    utter.rate = 0.95;
-    utter.pitch = 1.1;
-    window.speechSynthesis.speak(utter);
-  } catch {
-    // Ignore speech synthesis errors
-  }
-}
-
-export function stopSpeech() {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
-  }
-}
-
 export function formatAudioTime(sec) {
   if (!sec || Number.isNaN(sec)) return '0:00';
   const m = Math.floor(sec / 60);

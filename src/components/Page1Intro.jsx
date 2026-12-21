@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getOptimizedAvatarUrl } from '../utils/media';
-import { playTrainWhistleSound, speakText, stopSpeech } from '../utils/audio';
+import { playTrainWhistleSound } from '../utils/audio';
 
-export default function Page1Intro({ config, isPrev, onGoToPage, onShowToast }) {
+export default function Page1Intro({ config, isPrev, onGoToPage }) {
   const optimizedUrl = getOptimizedAvatarUrl(config.avatarDataUrl, 288);
   const [imgSrc, setImgSrc] = useState(optimizedUrl);
   const [imgLoaded, setImgLoaded] = useState(false);
@@ -146,28 +146,6 @@ export default function Page1Intro({ config, isPrev, onGoToPage, onShowToast }) 
             <p className="text-slate-700 text-base sm:text-lg font-bold leading-relaxed">
               {config.greeting}
             </p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() =>
-                  speakText(config.greeting, () =>
-                    onShowToast('Trình duyệt chưa hỗ trợ đọc giọng nói.', 'warn')
-                  )
-                }
-                className="btn-3d inline-flex items-center gap-2 bg-white hover:bg-sky-100 text-sky-700 font-extrabold px-4 py-2 rounded-2xl border-2 border-sky-300 shadow-sm cursor-pointer"
-              >
-                <span>🔊</span>
-                <span>Nghe cô giới thiệu</span>
-              </button>
-              <button
-                type="button"
-                onClick={stopSpeech}
-                className="btn-3d inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold px-3.5 py-2 rounded-2xl text-sm cursor-pointer"
-              >
-                <span>⏹️</span>
-                <span>Dừng đọc</span>
-              </button>
-            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">

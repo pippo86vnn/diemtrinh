@@ -63,21 +63,3 @@ export const MINI_QUESTIONS = [
     correct: 3,
   },
 ];
-
-export const KARAOKE_LINES = [
-  '🚇 Xình xịch êm ái, Tàu Metro tới rồi!',
-  '👋 Cô Diễm Trinh vẫy tay, gọi bé lên tàu thôi!',
-  '💳 Quẹt thẻ qua cổng nhỏ, đứng sau vạch màu vàng,',
-  '🤝 Nhường người xuống trước nhé, bé thật là ngoan ngoãn!',
-  '🪟 Ngồi trên tàu ngắm phố, mây trắng bay trên cao,',
-  '🌳 Cây xanh cùng nắng mới, đẹp quá đi biết bao!',
-  '👏 Vỗ tay ta cùng hát, đi Metro thật vui,',
-  '💖 Cảm ơn cô Diễm Trinh, chuyến đi thật tuyệt vời!',
-];
-
-export const MELODY_NOTES = [
-  523.25, 523.25, 659.25, 783.99,
-  880.0, 783.99, 659.25, 523.25,
-  587.33, 659.25, 783.99, 659.25,
-  587.33, 523.25, 523.25, 392.0,
-];

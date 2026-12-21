@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { DEFAULT_CONFIG, STORAGE_KEY } from './data/constants';
-import { playCorrectSound, playPageFlipSound, speakText, stopSpeech } from './utils/audio';
+import { playCorrectSound, playPageFlipSound } from './utils/audio';
 import ConfettiCanvas from './components/ConfettiCanvas';
 import ToastContainer from './components/ToastContainer';
 import Header from './components/Header';
@@ -59,7 +59,6 @@ export default function App() {
   const goToPage = useCallback(
     (pageNum) => {
       if (pageNum < 1 || pageNum > 4) return;
-      stopSpeech();
       setIsPrevDirection(pageNum < currentPage);
       if (pageNum !== currentPage) {
         playPageFlipSound();
@@ -160,9 +159,6 @@ export default function App() {
     playCorrectSound();
     launchConfetti();
     setCelebrateOpen(true);
-    speakText(
-      'Hoan hô! Cô Diễm Trinh khen ngợi cả lớp hôm nay đã học thật ngoan và hoàn thành chuyến đi Tàu Metro thật xuất sắc!'
-    );
   };
 
   return (
@@ -183,7 +179,6 @@ export default function App() {
               config={config}
               isPrev={isPrevDirection}
               onGoToPage={goToPage}
-              onShowToast={showToast}
             />
           )}
 
