@@ -73,7 +73,7 @@ export default function SettingsModal({
               type="text"
               value={avatarUrl}
               onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder="https://files.catbox.moe/tt5a6z.png"
+              placeholder="https://i.postimg.cc/r09vQqr7/Gemini-Generated-Image-16593066ff7de762.png"
               className="w-full rounded-xl border-2 border-sky-200 p-2.5 font-semibold mb-2 focus:outline-none focus:border-sky-500"
             />
             <div className="flex flex-wrap items-center gap-3 mb-3">

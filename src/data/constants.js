@@ -1,9 +1,9 @@
-export const STORAGE_KEY = 'metro_ebook_v4_config';
+export const STORAGE_KEY = 'metro_ebook_v5_config';
 
 export const DEFAULT_CONFIG = {
   greeting:
     '"Xin chào các bạn nhỏ lớp mình! Hôm nay cô Diễm Trinh sẽ hướng dẫn các bạn cùng đi khám phá chuyến Tàu Metro hiện đại nhé!"',
-  avatarDataUrl: 'https://files.catbox.moe/tt5a6z.png',
+  avatarDataUrl: 'https://i.postimg.cc/r09vQqr7/Gemini-Generated-Image-16593066ff7de762.png',
   videoYoutubeUrl: 'https://youtu.be/_ruevpWqsgA',
   kahootUrl: 'https://kahoot.it',
   kahootPin: '976709',
