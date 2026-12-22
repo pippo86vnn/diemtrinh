@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { COVER_BGM_TRACKS } from '../data/constants';
 import { getOptimizedAvatarUrl } from '../utils/media';
 import { playTrainWhistleSound } from '../utils/audio';
 
@@ -8,6 +9,66 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
   const [imgLoaded, setImgLoaded] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [fallbackTried, setFallbackTried] = useState(false);
+
+  // Nhạc nền trang bìa (2 bài tự động chuyển tiếp)
+  const bgmAudioRef = useRef(null);
+  const [trackIndex, setTrackIndex] = useState(0);
+  const [isBgmPlaying, setIsBgmPlaying] = useState(false);
+  const [bgmVolume, setBgmVolume] = useState(0.5);
+  const shouldPlayOnTrackChange = useRef(false);
+
+  useEffect(() => {
+    const audio = bgmAudioRef.current;
+    if (!audio) return;
+    audio.volume = bgmVolume;
+  }, [bgmVolume]);
+
+  useEffect(() => {
+    const audio = bgmAudioRef.current;
+    if (!audio) return;
+    if (shouldPlayOnTrackChange.current) {
+      shouldPlayOnTrackChange.current = false;
+      audio.play().catch(() => {});
+    }
+  }, [trackIndex]);
+
+  useEffect(() => {
+    const audio = bgmAudioRef.current;
+    if (!audio) return;
+    audio.volume = 0.5;
+    // Thử phát tự động (trình duyệt có thể chặn cho đến khi cô bấm nút)
+    audio.play().catch(() => {});
+    return () => {
+      audio.pause();
+    };
+  }, []);
+
+  const handleToggleBgm = () => {
+    const audio = bgmAudioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+  };
+
+  const handleSelectTrack = (idx) => {
+    if (idx === trackIndex) {
+      const audio = bgmAudioRef.current;
+      if (audio && audio.paused) {
+        audio.play().catch(() => {});
+      }
+      return;
+    }
+    shouldPlayOnTrackChange.current = true;
+    setTrackIndex(idx);
+  };
+
+  const handleTrackEnded = () => {
+    shouldPlayOnTrackChange.current = true;
+    setTrackIndex((prev) => (prev + 1) % COVER_BGM_TRACKS.length);
+  };
 
   useEffect(() => {
     setImgSrc(getOptimizedAvatarUrl(config.avatarDataUrl, 288));
@@ -146,6 +207,61 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
             <p className="text-slate-700 text-base sm:text-lg font-bold leading-relaxed">
               {config.greeting}
             </p>
+          </div>
+
+          {/* Trình phát 2 bài nhạc nền trang bìa */}
+          <div className="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3.5 shadow-sm">
+            <audio
+              ref={bgmAudioRef}
+              src={COVER_BGM_TRACKS[trackIndex].url}
+              preload="auto"
+              onPlay={() => setIsBgmPlaying(true)}
+              onPause={() => setIsBgmPlaying(false)}
+              onEnded={handleTrackEnded}
+            />
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleToggleBgm}
+                  className="btn-3d inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow border-b-2 border-orange-600 cursor-pointer"
+                >
+                  <span>{isBgmPlaying ? '⏸️' : '🎵'}</span>
+                  <span>{isBgmPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc nền'}</span>
+                </button>
+
+                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-amber-200">
+                  {COVER_BGM_TRACKS.map((track, idx) => (
+                    <button
+                      key={track.id}
+                      type="button"
+                      onClick={() => handleSelectTrack(idx)}
+                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
+                        idx === trackIndex
+                          ? 'bg-amber-400 text-amber-950 shadow-sm'
+                          : 'text-slate-600 hover:bg-amber-50'
+                      }`}
+                    >
+                      {track.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-amber-200">
+                <span className="text-xs">🔊</span>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={bgmVolume}
+                  onChange={(e) => setBgmVolume(parseFloat(e.target.value))}
+                  aria-label="Âm lượng nhạc nền"
+                  className="w-16 sm:w-20 accent-amber-500 cursor-pointer"
+                />
+              </div>
+            </div>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">

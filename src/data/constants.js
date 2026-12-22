@@ -10,6 +10,11 @@ export const DEFAULT_CONFIG = {
   songYoutubeUrl: 'https://files.catbox.moe/9ibnf2.mp3',
 };
 
+export const COVER_BGM_TRACKS = [
+  { id: 1, label: 'Nhạc nền 1', url: 'https://files.catbox.moe/ixfaof.mp3' },
+  { id: 2, label: 'Nhạc nền 2', url: 'https://files.catbox.moe/qb6bgz.mp3' },
+];
+
 export const STATIONS = [
   { id: 1, label: 'Ga 1: Cô Diễm Trinh' },
   { id: 2, label: 'Ga 2: Video Metro' },
