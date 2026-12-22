@@ -26,6 +26,7 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
   useEffect(() => {
     const audio = bgmAudioRef.current;
     if (!audio) return;
+    audio.load();
     if (shouldPlayOnTrackChange.current) {
       shouldPlayOnTrackChange.current = false;
       audio.play().catch(() => {});
@@ -54,10 +55,14 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
   };
 
   const handleSelectTrack = (idx) => {
+    const audio = bgmAudioRef.current;
     if (idx === trackIndex) {
-      const audio = bgmAudioRef.current;
-      if (audio && audio.paused) {
-        audio.play().catch(() => {});
+      if (audio) {
+        if (audio.paused) {
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
       }
       return;
     }
@@ -209,8 +214,8 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
             </p>
           </div>
 
-          {/* Trình phát 2 bài nhạc nền trang bìa */}
-          <div className="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-3.5 shadow-sm">
+          {/* Trình phát & nút bấm chọn 2 bài nhạc nền trang bìa */}
+          <div className="bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-4 shadow-sm space-y-3">
             <audio
               ref={bgmAudioRef}
               src={COVER_BGM_TRACKS[trackIndex].url}
@@ -219,34 +224,49 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
               onPause={() => setIsBgmPlaying(false)}
               onEnded={handleTrackEnded}
             />
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleToggleBgm}
-                  className="btn-3d inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow border-b-2 border-orange-600 cursor-pointer"
-                >
-                  <span>{isBgmPlaying ? '⏸️' : '🎵'}</span>
-                  <span>{isBgmPlaying ? 'Tạm dừng nhạc' : 'Phát nhạc nền'}</span>
-                </button>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs sm:text-sm font-extrabold text-amber-900">
+                🎵 Nhạc nền trang bìa
+              </span>
+              <span className="text-xs font-extrabold bg-white text-amber-700 px-2.5 py-0.5 rounded-full border border-amber-200">
+                {isBgmPlaying
+                  ? `🎶 Đang phát: ${COVER_BGM_TRACKS[trackIndex].label}`
+                  : `Đang chọn: ${COVER_BGM_TRACKS[trackIndex].label}`}
+              </span>
+            </div>
 
-                <div className="flex items-center gap-1 bg-white p-1 rounded-xl border border-amber-200">
-                  {COVER_BGM_TRACKS.map((track, idx) => (
-                    <button
-                      key={track.id}
-                      type="button"
-                      onClick={() => handleSelectTrack(idx)}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer ${
-                        idx === trackIndex
-                          ? 'bg-amber-400 text-amber-950 shadow-sm'
-                          : 'text-slate-600 hover:bg-amber-50'
-                      }`}
-                    >
-                      {track.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            {/* 2 nút bấm lớn chọn trực tiếp Bài 1 (ixfaof) hoặc Bài 2 (qb6bgz) */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {COVER_BGM_TRACKS.map((track, idx) => {
+                const isSelected = idx === trackIndex;
+                const isThisPlaying = isSelected && isBgmPlaying;
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => handleSelectTrack(idx)}
+                    className={`btn-3d flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl font-extrabold text-sm transition cursor-pointer border-b-4 ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white border-orange-600 shadow'
+                        : 'bg-white hover:bg-amber-100 text-amber-900 border-amber-200'
+                    }`}
+                  >
+                    <span>{isThisPlaying ? '⏸️' : idx === 0 ? '🎵' : '🎶'}</span>
+                    <span>{track.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={handleToggleBgm}
+                className="btn-3d inline-flex items-center gap-1.5 bg-white hover:bg-amber-100 text-amber-900 font-extrabold text-xs sm:text-sm px-3.5 py-1.5 rounded-xl border border-amber-300 cursor-pointer"
+              >
+                <span>{isBgmPlaying ? '⏸️' : '▶️'}</span>
+                <span>{isBgmPlaying ? 'Tạm dừng' : 'Phát nhạc'}</span>
+              </button>
 
               <div className="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-xl border border-amber-200">
                 <span className="text-xs">🔊</span>
@@ -258,7 +278,7 @@ export default function Page1Intro({ config, isPrev, onGoToPage }) {
                   value={bgmVolume}
                   onChange={(e) => setBgmVolume(parseFloat(e.target.value))}
                   aria-label="Âm lượng nhạc nền"
-                  className="w-16 sm:w-20 accent-amber-500 cursor-pointer"
+                  className="w-20 accent-amber-500 cursor-pointer"
                 />
               </div>
             </div>
