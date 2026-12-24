@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatAudioTime } from '../utils/audio';
-import { getOptimizedAvatarUrl, parseYoutubeEmbedUrl } from '../utils/media';
+import { parseYoutubeEmbedUrl } from '../utils/media';
+import TeacherAvatar from './TeacherAvatar';
 
 export default function Page4Song({
-  config,
+  teacher,
+  lesson,
   localAudioUrl,
   isPrev,
   onUpdateSongUrl,
@@ -11,17 +13,11 @@ export default function Page4Song({
   onShowToast,
   onLaunchConfetti,
   onCelebrate,
-  onGoToPage,
+  onGoToHub,
 }) {
-  const hasTeacherSong = Boolean(localAudioUrl || (config.songYoutubeUrl || '').trim());
+  const songUrl = (lesson.songUrl || '').trim();
+  const hasTeacherSong = Boolean(localAudioUrl || songUrl);
   const [quickSongInput, setQuickSongInput] = useState('');
-
-  // Small avatar fallback
-  const [smallAvatarSrc, setSmallAvatarSrc] = useState(
-    getOptimizedAvatarUrl(config.avatarDataUrl, 96)
-  );
-  const [smallAvatarHidden, setSmallAvatarHidden] = useState(!config.avatarDataUrl);
-  const [smallFallbackTried, setSmallFallbackTried] = useState(false);
 
   // MP3 player state
   const audioRef = useRef(null);
@@ -31,22 +27,17 @@ export default function Page4Song({
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
 
-  useEffect(() => {
-    setSmallAvatarSrc(getOptimizedAvatarUrl(config.avatarDataUrl, 96));
-    setSmallAvatarHidden(!config.avatarDataUrl);
-    setSmallFallbackTried(false);
-  }, [config.avatarDataUrl]);
-
-  const songUrl = (config.songYoutubeUrl || '').trim();
   const embedUrl = !localAudioUrl ? parseYoutubeEmbedUrl(songUrl) : '';
   const mp3Src = localAudioUrl || (!embedUrl ? songUrl : '');
+  const icon = lesson.icon || '🎵';
+  const songTitle = lesson.songTitle || lesson.title;
 
   const handleToggleMp3 = () => {
     const audio = audioRef.current;
     if (!audio) return;
     if (audio.paused) {
       audio.play().catch(() => {
-        onShowToast('Trình duyệt cần bấm trực tiếp để phát nhạc!', 'warn');
+        onShowToast('Cô bấm nút ▶️ trực tiếp trên thanh phát nhạc phía trên nhé!', 'warn');
       });
     } else {
       audio.pause();
@@ -70,20 +61,18 @@ export default function Page4Song({
   const handleVolume = (val) => {
     const v = parseFloat(val);
     setVolume(v);
-    if (audioRef.current) {
-      audioRef.current.volume = v;
-    }
+    if (audioRef.current) audioRef.current.volume = v;
   };
 
   const handleQuickApplySong = () => {
     const val = quickSongInput.trim();
     if (!val) {
-      onShowToast('Cô hãy dán link YouTube hoặc MP3 nhé!', 'warn');
+      onShowToast('Cô hãy dán link MP3 hoặc YouTube nhé!', 'warn');
       return;
     }
     onUpdateSongUrl(val);
     setQuickSongInput('');
-    onShowToast('Đã gắn bài hát thành công!', 'success');
+    onShowToast('Đã gắn bài hát cho bài giảng này!', 'success');
   };
 
   const seekPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
@@ -98,61 +87,39 @@ export default function Page4Song({
             Trang 4 / 4 • Ga Âm Nhạc
           </span>
           <h2 className="font-display font-black text-2xl sm:text-3xl text-amber-900 mt-1">
-            🎵 Bài Hát Về Tàu Metro
+            🎵 {songTitle}
           </h2>
         </div>
       </div>
 
-      {/* BÀI HÁT TÀU METRO */}
+      {/* TRÌNH PHÁT NHẠC CỦA BÀI GIẢNG */}
       <div className="bg-gradient-to-br from-sky-100 via-white to-amber-100 rounded-3xl p-5 sm:p-6 border-2 border-amber-200 shadow-inner mb-5">
         {hasTeacherSong ? (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Sân khấu hoạt hình & Cô Diễm Trinh cổ vũ */}
-            <div className="lg:col-span-5 flex flex-col items-center bg-white/80 rounded-3xl p-5 border-2 border-sky-200 shadow-sm relative overflow-hidden">
+            {/* Sân khấu cổ vũ */}
+            <div className="lg:col-span-5 flex flex-col items-center bg-white/85 rounded-3xl p-5 border-2 border-sky-200 shadow-sm relative overflow-hidden">
               <div className="absolute top-3 left-6 text-2xl animate-note-1">🎵</div>
               <div className="absolute top-5 right-6 text-2xl animate-note-2">🎶</div>
 
-              <div className="flex items-center gap-3 self-start mb-2 bg-rose-50 px-3 py-1.5 rounded-full border border-rose-200">
-                {!smallAvatarHidden && (
-                  <img
-                    src={smallAvatarSrc}
-                    alt="Cô Diễm Trinh cổ vũ"
-                    width="40"
-                    height="40"
-                    decoding="async"
-                    className="w-10 h-10 rounded-full object-cover border-2 border-rose-400"
-                    onError={() => {
-                      if (
-                        !smallFallbackTried &&
-                        config.avatarDataUrl &&
-                        smallAvatarSrc !== config.avatarDataUrl
-                      ) {
-                        setSmallFallbackTried(true);
-                        setSmallAvatarSrc(config.avatarDataUrl);
-                      } else {
-                        setSmallAvatarHidden(true);
-                      }
-                    }}
-                  />
-                )}
+              <div className="flex items-center gap-3 self-start mb-3 bg-rose-50 px-3 py-1.5 rounded-full border border-rose-200">
+                <TeacherAvatar
+                  avatarUrl={teacher.avatarUrl}
+                  alt={`${teacher.name} cổ vũ`}
+                  size={96}
+                  className="w-10 h-10"
+                  borderClass="border-2 border-rose-400"
+                />
                 <span className="text-xs font-extrabold text-rose-700">
-                  Cô Diễm Trinh cổ vũ các bé! 👏
+                  {teacher.name} cổ vũ các bé! 👏
                 </span>
               </div>
 
-              <div className={`my-2 ${isMp3Playing ? 'animate-train-bounce' : ''}`}>
-                <svg viewBox="0 0 260 140" className="w-48 sm:w-56 h-auto">
-                  <rect x="15" y="35" width="215" height="78" rx="24" fill="#ffffff" stroke="#0284c7" strokeWidth="5" />
-                  <rect x="15" y="86" width="215" height="17" fill="#0284c7" />
-                  <rect x="35" y="50" width="38" height="26" rx="6" fill="#38bdf8" />
-                  <rect x="85" y="50" width="38" height="26" rx="6" fill="#38bdf8" />
-                  <rect x="135" y="50" width="38" height="26" rx="6" fill="#38bdf8" />
-                  <path d="M185 46 H212 C220 46 224 60 224 78 H185 Z" fill="#0ea5e9" />
-                  <circle cx="215" cy="94" r="5" fill="#facc15" />
-                  <circle cx="55" cy="116" r="11" fill="#334155" />
-                  <circle cx="115" cy="116" r="11" fill="#334155" />
-                  <circle cx="185" cy="116" r="11" fill="#334155" />
-                </svg>
+              <div
+                className={`my-3 w-36 h-36 rounded-full bg-gradient-to-br from-sky-200 via-amber-100 to-rose-100 border-4 border-white shadow-lg flex items-center justify-center text-7xl ${
+                  isMp3Playing ? 'animate-stage-bounce' : ''
+                }`}
+              >
+                {icon}
               </div>
 
               <div
@@ -166,31 +133,32 @@ export default function Page4Song({
               </div>
             </div>
 
-            {/* Trình phát YouTube hoặc MP3 */}
+            {/* Khung phát nhạc */}
             <div className="lg:col-span-7 flex flex-col items-center justify-center">
               {embedUrl ? (
                 <div className="w-full aspect-video rounded-2xl overflow-hidden bg-black shadow-md">
                   <iframe
                     className="w-full h-full"
                     src={embedUrl}
-                    title="Bài hát Tàu Metro"
+                    title={`Bài hát: ${songTitle}`}
                     frameBorder="0"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                     allowFullScreen
                   />
                 </div>
               ) : (
                 <div className="w-full bg-white rounded-3xl p-5 border-2 border-amber-200 shadow-md">
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
                       <h3 className="font-display font-black text-xl text-sky-900">
-                        🎵 Bài Hát Về Tàu Metro
+                        🎵 {songTitle}
                       </h3>
                       <p className="text-xs font-bold text-slate-500">
                         Bấm nút Phát để cả lớp cùng vỗ tay hát vang nhé!
                       </p>
                     </div>
-                    <span className="text-xs font-extrabold bg-sky-100 text-sky-700 px-3 py-1 rounded-full">
+                    <span className="shrink-0 text-xs font-extrabold bg-sky-100 text-sky-700 px-3 py-1 rounded-full">
                       {mp3Status}
                     </span>
                   </div>
@@ -198,12 +166,17 @@ export default function Page4Song({
                   <audio
                     ref={audioRef}
                     src={mp3Src}
-                    preload="metadata"
+                    preload="auto"
                     className="w-full mb-4"
                     controls
                     onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+                    onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
+                    onCanPlay={() => {
+                      if (audioRef.current?.paused) setMp3Status('✅ Sẵn sàng phát');
+                    }}
+                    onWaiting={() => setMp3Status('⏳ Đang tải...')}
                     onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
-                    onPlay={() => {
+                    onPlaying={() => {
                       setIsMp3Playing(true);
                       setMp3Status('🎶 Đang phát nhạc');
                     }}
@@ -211,14 +184,15 @@ export default function Page4Song({
                       setIsMp3Playing(false);
                       setMp3Status('Đang tạm dừng');
                     }}
+                    onError={() => {
+                      setIsMp3Playing(false);
+                      setMp3Status('⚠️ Lỗi tải nhạc');
+                    }}
                     onEnded={() => {
                       setIsMp3Playing(false);
                       setMp3Status('🎉 Đã hát xong!');
                       onLaunchConfetti();
-                      onShowToast(
-                        '🎉 Tuyệt vời! Cả lớp đã hát xong bài hát Tàu Metro!',
-                        'success'
-                      );
+                      onShowToast('🎉 Tuyệt vời! Cả lớp hát hay quá!', 'success');
                     }}
                   />
 
@@ -277,22 +251,24 @@ export default function Page4Song({
         ) : (
           <div className="text-center max-w-lg mx-auto py-6">
             <div className="text-5xl mb-2">🎶</div>
-            <h3 className="font-extrabold text-xl text-amber-900">Chưa có bài hát của cô</h3>
+            <h3 className="font-extrabold text-xl text-amber-900">
+              Bài giảng này chưa gắn link nhạc
+            </h3>
             <p className="text-slate-600 text-sm mb-4">
-              Cô có thể dán link YouTube / MP3 hoặc tải file nhạc từ máy tính!
+              Cô có thể dán link MP3 / YouTube ngay bên dưới hoặc chọn file nhạc từ máy tính!
             </p>
             <div className="flex flex-col sm:flex-row gap-2 mb-3">
               <input
                 type="text"
                 value={quickSongInput}
                 onChange={(e) => setQuickSongInput(e.target.value)}
-                placeholder="Dán link YouTube hoặc MP3 bài hát..."
+                placeholder="Dán link MP3 hoặc YouTube bài hát..."
                 className="flex-1 px-4 py-2.5 rounded-xl border-2 border-amber-200 font-semibold text-sm focus:outline-none focus:border-amber-500"
               />
               <button
                 type="button"
                 onClick={handleQuickApplySong}
-                className="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold px-5 py-2.5 rounded-xl cursor-pointer"
+                className="bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold px-4 py-2.5 rounded-xl text-sm cursor-pointer"
               >
                 Gắn Nhạc
               </button>
@@ -310,21 +286,21 @@ export default function Page4Song({
         )}
       </div>
 
-      {/* Nút Hoàn thành chuyến đi & Đọc lại */}
-      <div className="flex flex-wrap items-center justify-center gap-4 pt-3 border-t-2 border-amber-100">
+      {/* Nút Hoàn thành & Quay về kho */}
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-3 border-t-2 border-amber-100">
         <button
           type="button"
           onClick={onCelebrate}
-          className="btn-3d bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-lg sm:text-xl px-8 py-4 rounded-2xl shadow-lg border-b-4 border-emerald-700 cursor-pointer"
+          className="btn-3d bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-white font-black text-base sm:text-lg px-7 py-3.5 rounded-2xl shadow-lg border-b-4 border-emerald-700 cursor-pointer"
         >
-          🎉 Chúc mừng bé hoàn thành chuyến đi!
+          🎉 Chúc mừng bé hoàn thành bài học!
         </button>
         <button
           type="button"
-          onClick={() => onGoToPage(1)}
-          className="btn-3d bg-white hover:bg-sky-50 text-sky-700 font-extrabold text-base px-6 py-4 rounded-2xl border-2 border-sky-300 cursor-pointer"
+          onClick={onGoToHub}
+          className="btn-3d bg-white hover:bg-sky-50 text-sky-700 font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl border-2 border-sky-300 cursor-pointer"
         >
-          🔄 Đọc lại từ Trang 1
+          🏠 Chọn bài giảng khác
         </button>
       </div>
     </section>

@@ -1,37 +1,34 @@
-import { useEffect, useState } from 'react';
-import { MINI_QUESTIONS } from '../data/constants';
+import { useEffect, useMemo, useState } from 'react';
 import { playCorrectSound, playWrongSound } from '../utils/audio';
+import { copyTextToClipboard, getKahootEmbedUrl } from '../utils/media';
 
 const KAHOOT_BTN_STYLES = [
-  {
-    bg: 'bg-[#e21b3c] hover:bg-[#c81634] border-[#9e1028]',
-    shape: '▲',
-  },
-  {
-    bg: 'bg-[#1368ce] hover:bg-[#105ab3] border-[#0b4082]',
-    shape: '◆',
-  },
-  {
-    bg: 'bg-[#d89e00] hover:bg-[#c08c00] border-[#946c00]',
-    shape: '●',
-  },
-  {
-    bg: 'bg-[#26890c] hover:bg-[#20730a] border-[#165206]',
-    shape: '■',
-  },
+  { bg: 'bg-[#e21b3c] hover:bg-[#c81634] border-[#9e1028]', shape: '▲' },
+  { bg: 'bg-[#1368ce] hover:bg-[#105ab3] border-[#0b4082]', shape: '◆' },
+  { bg: 'bg-[#d89e00] hover:bg-[#c08c00] border-[#946c00]', shape: '●' },
+  { bg: 'bg-[#26890c] hover:bg-[#20730a] border-[#165206]', shape: '■' },
 ];
 
 export default function Page3Kahoot({
-  config,
+  teacher,
+  lesson,
   isPrev,
   onUpdateKahoot,
   onShowToast,
   onLaunchConfetti,
   onGoToPage,
 }) {
-  const [activeTab, setActiveTab] = useState('teacher');
-  const [quickLink, setQuickLink] = useState(config.kahootUrl || '');
-  const [quickPin, setQuickPin] = useState(config.kahootPin || '');
+  const hasDirectKahoot = Boolean(
+    (lesson.kahootPin || '').trim() ||
+      (lesson.kahootUrl &&
+        !/^https?:\/\/(www\.)?kahoot\.it\/?$/i.test(lesson.kahootUrl.trim()))
+  );
+
+  const [activeTab, setActiveTab] = useState(hasDirectKahoot ? 'teacher' : 'mini');
+  const [quickLink, setQuickLink] = useState(lesson.kahootUrl || '');
+  const [quickPin, setQuickPin] = useState(lesson.kahootPin || '');
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [iframeKey, setIframeKey] = useState(0);
 
   // Mini-Kahoot state
   const [miniIndex, setMiniIndex] = useState(0);
@@ -41,49 +38,61 @@ export default function Page3Kahoot({
   const [quizDone, setQuizDone] = useState(false);
 
   useEffect(() => {
-    setQuickLink(config.kahootUrl || '');
-    setQuickPin(config.kahootPin || '');
-  }, [config.kahootUrl, config.kahootPin]);
+    setQuickLink(lesson.kahootUrl || '');
+    setQuickPin(lesson.kahootPin || '');
+  }, [lesson.kahootUrl, lesson.kahootPin]);
 
-  const pinDisplay = config.kahootPin || '976709';
-  const linkDisplay = config.kahootUrl || 'https://kahoot.it';
+  const questions = useMemo(() => {
+    if (Array.isArray(lesson.miniQuestions) && lesson.miniQuestions.length > 0) {
+      return lesson.miniQuestions;
+    }
+    return [
+      {
+        emoji: lesson.icon || '🌟',
+        q: `Hôm nay ${teacher.name} đang hướng dẫn lớp mình bài học gì nhỉ?`,
+        options: [lesson.title, 'Đi ngủ trưa', 'Xem tivi', 'Đi siêu thị'],
+        correct: 0,
+      },
+    ];
+  }, [lesson, teacher.name]);
+
+  const embedUrl = getKahootEmbedUrl(lesson);
+  const pinDisplay = (lesson.kahootPin || '').trim() || 'Chưa gắn';
 
   const handleCopyPin = async () => {
+    const pin = (lesson.kahootPin || '').trim();
+    if (!pin) {
+      onShowToast('Bài giảng này chưa có mã PIN Kahoot!', 'warn');
+      return;
+    }
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(pinDisplay);
-      } else {
-        const tempInput = document.createElement('input');
-        tempInput.value = pinDisplay;
-        document.body.appendChild(tempInput);
-        tempInput.select();
-        document.execCommand('copy');
-        document.body.removeChild(tempInput);
-      }
-      onShowToast(`Đã sao chép mã PIN: ${pinDisplay}`, 'success');
+      await copyTextToClipboard(pin);
+      onShowToast(`Đã sao chép mã PIN: ${pin}`, 'success');
     } catch {
-      onShowToast(`Không thể sao chép tự động, cô hãy nhập mã ${pinDisplay}`, 'warn');
+      onShowToast(`Không thể sao chép tự động, cô hãy nhập mã ${pin}`, 'warn');
     }
   };
 
+  const handleReloadEmbed = () => {
+    setIframeKey((k) => k + 1);
+    onShowToast('Đã tải lại khung Kahoot!', 'info');
+  };
+
   const handleOpenRoom = () => {
-    const target =
-      config.kahootUrl && config.kahootUrl.startsWith('http')
-        ? config.kahootUrl
-        : 'https://kahoot.it';
-    window.open(target, '_blank', 'noopener,noreferrer');
+    window.open(embedUrl, '_blank', 'noopener,noreferrer');
   };
 
   const handleSaveQuick = () => {
-    onUpdateKahoot(quickLink.trim() || 'https://kahoot.it', quickPin.trim() || '976709');
-    onShowToast('Đã cập nhật Mã PIN & Link Kahoot!', 'success');
+    onUpdateKahoot(quickLink.trim() || 'https://kahoot.it', quickPin.trim());
+    setIframeKey((k) => k + 1);
+    onShowToast('Đã cập nhật Kahoot cho bài giảng này!', 'success');
   };
 
   const handleAnswer = (choiceIdx) => {
     if (miniLocked) return;
     setMiniLocked(true);
-    const item = MINI_QUESTIONS[miniIndex];
-    const isCorrect = choiceIdx === item.correct;
+    const item = questions[miniIndex];
+    const isCorrect = choiceIdx === Number(item.correct);
 
     if (isCorrect) {
       setMiniScore((s) => s + 1);
@@ -102,7 +111,7 @@ export default function Page3Kahoot({
 
     setTimeout(() => {
       const nextIdx = miniIndex + 1;
-      if (nextIdx < MINI_QUESTIONS.length) {
+      if (nextIdx < questions.length) {
         setMiniIndex(nextIdx);
         setFeedback(null);
         setMiniLocked(false);
@@ -121,8 +130,8 @@ export default function Page3Kahoot({
     setQuizDone(false);
   };
 
-  const currentQuestion = MINI_QUESTIONS[miniIndex];
-  const starsText = Array.from({ length: MINI_QUESTIONS.length }, (_, i) =>
+  const currentQuestion = questions[Math.min(miniIndex, questions.length - 1)];
+  const starsText = Array.from({ length: questions.length }, (_, i) =>
     i < miniScore ? '⭐' : '☆'
   ).join('');
 
@@ -136,7 +145,7 @@ export default function Page3Kahoot({
             Trang 3 / 4 • Ga Trò Chơi
           </span>
           <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
-            🎮 Trò Chơi Kahoot! Tàu Metro
+            🎮 Trò Chơi Kahoot • {lesson.title}
           </h2>
         </div>
 
@@ -146,106 +155,139 @@ export default function Page3Kahoot({
             onClick={() => setActiveTab('teacher')}
             className={`px-4 py-2 rounded-xl font-extrabold text-sm transition cursor-pointer ${
               activeTab === 'teacher'
-                ? 'bg-amber-400 text-purple-950 shadow'
-                : 'text-white hover:bg-white/10'
+                ? 'bg-white text-purple-900 shadow'
+                : 'text-white/85 hover:text-white'
             }`}
           >
-            🔗 Mở Kahoot của cô
+            🔗 Kahoot trực tiếp
           </button>
           <button
             type="button"
-            onClick={() => setActiveTab('mini')}
+            onClick={() => {
+              setIsExpanded(false);
+              setActiveTab('mini');
+            }}
             className={`px-4 py-2 rounded-xl font-extrabold text-sm transition cursor-pointer ${
               activeTab === 'mini'
-                ? 'bg-amber-400 text-purple-950 shadow'
-                : 'text-white hover:bg-white/10'
+                ? 'bg-white text-purple-900 shadow'
+                : 'text-white/85 hover:text-white'
             }`}
           >
-            ⭐ Chơi thử Mini-Kahoot ngay
+            ⭐ Mini-Kahoot nội bộ
           </button>
         </div>
       </div>
 
-      {/* TAB 1: MỞ KAHOOT CỦA CÔ */}
+      {/* TAB 1: KHUNG NHÚNG KAHOOT TRỰC TIẾP */}
       {activeTab === 'teacher' ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-          <div className="lg:col-span-7 bg-white/10 backdrop-blur-md rounded-3xl p-6 border-2 border-white/20 text-center">
-            <p className="text-purple-200 font-bold text-sm uppercase tracking-wider">
-              Mã GAME PIN cho cả lớp
+        <div className="space-y-4">
+          <div
+            className={`bg-white/10 backdrop-blur-md rounded-3xl p-3 sm:p-4 border-2 border-white/25 shadow-xl flex flex-col ${
+              isExpanded
+                ? 'fixed inset-2 sm:inset-4 z-50 bg-purple-900 h-[calc(100vh-1rem)] sm:h-[calc(100vh-2rem)]'
+                : ''
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 px-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="bg-white text-purple-900 font-black text-sm sm:text-base px-3.5 py-1.5 rounded-xl shadow">
+                  PIN: <span className="tracking-widest">{pinDisplay}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyPin}
+                  className="btn-3d bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer"
+                >
+                  📋 Sao chép PIN
+                </button>
+                <button
+                  type="button"
+                  onClick={handleReloadEmbed}
+                  className="btn-3d bg-white/20 hover:bg-white/30 text-white font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-xl cursor-pointer"
+                >
+                  🔄 Tải lại
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded((v) => !v)}
+                  className="btn-3d bg-amber-400 hover:bg-amber-300 text-purple-950 font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow cursor-pointer"
+                >
+                  {isExpanded ? '✕ Thu nhỏ' : '⛶ Phóng to'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleOpenRoom}
+                  className="btn-3d bg-emerald-400 hover:bg-emerald-300 text-emerald-950 font-black text-xs sm:text-sm px-3.5 py-1.5 rounded-xl shadow cursor-pointer"
+                >
+                  🚀 Mở tab mới
+                </button>
+              </div>
+            </div>
+
+            <div className="relative w-full h-[460px] sm:h-[520px] flex-1 rounded-2xl overflow-hidden bg-white shadow-inner">
+              <iframe
+                key={`${embedUrl}-${iframeKey}`}
+                src={embedUrl}
+                title="Trò chơi Kahoot"
+                className="w-full h-full border-0"
+                allow="fullscreen; autoplay; clipboard-write"
+                allowFullScreen
+              />
+            </div>
+
+            <p className="text-[11px] sm:text-xs text-purple-200 mt-2.5 px-1 truncate">
+              Đang nhúng: {embedUrl}
             </p>
-            <div className="my-3 bg-white text-purple-900 font-black text-5xl sm:text-7xl tracking-[0.18em] py-5 px-4 rounded-2xl shadow-inner">
-              {pinDisplay}
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={handleCopyPin}
-                className="btn-3d bg-white hover:bg-purple-50 text-purple-900 font-black text-base sm:text-lg px-6 py-4 rounded-2xl shadow-lg border-b-4 border-purple-300 cursor-pointer"
-              >
-                📋 Sao chép mã PIN
-              </button>
-              <button
-                type="button"
-                onClick={handleOpenRoom}
-                className="btn-3d bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-purple-950 font-black text-base sm:text-lg px-7 py-4 rounded-2xl shadow-lg border-b-4 border-amber-600 cursor-pointer"
-              >
-                🚀 Mở Kahoot.it
-              </button>
-            </div>
-            <p className="text-xs text-purple-200 mt-3 truncate">Đích mở: {linkDisplay}</p>
           </div>
 
-          <div className="lg:col-span-5 bg-white text-slate-800 rounded-3xl p-5 shadow-lg">
-            <h3 className="font-extrabold text-lg text-purple-900 mb-3">
-              ⚡ Cập nhật nhanh Link / PIN
-            </h3>
-            <div className="space-y-3">
-              <div>
+          <div className="bg-white text-slate-800 rounded-3xl p-4 sm:p-5 shadow-lg">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-6">
                 <label className="text-xs font-extrabold text-slate-500">
-                  Link phòng chơi Kahoot (tùy chọn)
+                  Link Kahoot Challenge / Assign
                 </label>
                 <input
                   type="text"
                   value={quickLink}
                   onChange={(e) => setQuickLink(e.target.value)}
-                  placeholder="https://kahoot.it hoặc link quiz..."
+                  placeholder="https://kahoot.it/challenge/... hoặc https://kahoot.it"
                   className="w-full mt-1 px-3.5 py-2 rounded-xl border-2 border-purple-200 font-semibold text-sm focus:outline-none focus:border-purple-500"
                 />
               </div>
-              <div>
+              <div className="md:col-span-3">
                 <label className="text-xs font-extrabold text-slate-500">Mã Game PIN</label>
                 <input
                   type="text"
                   value={quickPin}
                   onChange={(e) => setQuickPin(e.target.value)}
-                  placeholder="VD: 845 9201"
-                  className="w-full mt-1 px-3.5 py-2 rounded-xl border-2 border-purple-200 font-extrabold text-base tracking-widest focus:outline-none focus:border-purple-500"
+                  placeholder="VD: 976709"
+                  className="w-full mt-1 px-3.5 py-2 rounded-xl border-2 border-purple-200 font-extrabold text-sm tracking-widest focus:outline-none focus:border-purple-500"
                 />
               </div>
-              <button
-                type="button"
-                onClick={handleSaveQuick}
-                className="btn-3d w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-2.5 rounded-xl border-b-4 border-purple-900 cursor-pointer"
-              >
-                💾 Hiển thị Mã PIN lên màn hình
-              </button>
-            </div>
-            <div className="mt-4 bg-purple-50 rounded-2xl p-3 text-xs text-purple-900 font-semibold leading-relaxed">
-              💡 <strong>Mẹo chiếu lớp mầm non:</strong> Cô nhập Mã PIN từ máy chiếu, sau đó bấm{' '}
-              <em>"Mở Kahoot.it"</em> hoặc dùng chế độ <em>"Mini-Kahoot ngay"</em> bên cạnh để cả
-              lớp giơ tay chọn đáp án trực tiếp!
+              <div className="md:col-span-3">
+                <button
+                  type="button"
+                  onClick={handleSaveQuick}
+                  className="btn-3d w-full bg-purple-600 hover:bg-purple-700 text-white font-extrabold py-2.5 px-4 rounded-xl border-b-4 border-purple-900 text-sm cursor-pointer"
+                >
+                  💾 Cập nhật & Tải lại
+                </button>
+              </div>
             </div>
           </div>
         </div>
       ) : (
-        /* TAB 2: MINI-KAHOOT 4 CÂU HỎI MẦM NON */
+        /* TAB 2: MINI-KAHOOT NỘI BỘ THEO TỪNG BÀI GIẢNG */
         <div>
           <div className="flex items-center justify-between bg-white/15 rounded-2xl px-4 py-2.5 mb-4">
             <span className="font-extrabold text-sm sm:text-base">
-              Câu hỏi {Math.min(miniIndex + 1, MINI_QUESTIONS.length)} / {MINI_QUESTIONS.length}
+              Câu hỏi {Math.min(miniIndex + 1, questions.length)} / {questions.length}
             </span>
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm">Sao thưởng:</span>
+              <span className="font-bold text-sm hidden sm:inline">Sao:</span>
               <span className="text-xl tracking-widest">{starsText}</span>
             </div>
           </div>
@@ -253,14 +295,14 @@ export default function Page3Kahoot({
           {!quizDone ? (
             <div>
               <div className="bg-white text-slate-800 rounded-3xl p-5 sm:p-6 text-center shadow-lg mb-4">
-                <div className="text-5xl mb-2">{currentQuestion.emoji}</div>
+                <div className="text-5xl mb-2">{currentQuestion.emoji || '⭐'}</div>
                 <h3 className="font-display font-black text-xl sm:text-2xl text-purple-950">
                   {currentQuestion.q}
                 </h3>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {currentQuestion.options.map((opt, idx) => (
+                {[0, 1, 2, 3].map((idx) => (
                   <button
                     key={idx}
                     type="button"
@@ -271,7 +313,7 @@ export default function Page3Kahoot({
                     <span className="w-10 h-10 rounded-xl bg-black/20 flex items-center justify-center text-2xl shrink-0">
                       {KAHOOT_BTN_STYLES[idx].shape}
                     </span>
-                    <span>{opt}</span>
+                    <span>{currentQuestion.options[idx] || `Đáp án ${idx + 1}`}</span>
                   </button>
                 ))}
               </div>
@@ -293,7 +335,7 @@ export default function Page3Kahoot({
                 Hoan hô cả lớp thật xuất sắc!
               </h3>
               <p className="text-lg font-bold text-slate-600 mt-2">
-                Các bé đã xuất sắc giành được {miniScore} / {MINI_QUESTIONS.length} ngôi sao!
+                Các bé đã xuất sắc giành được {miniScore} / {questions.length} ngôi sao!
               </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <button
@@ -301,14 +343,14 @@ export default function Page3Kahoot({
                   onClick={handleResetMini}
                   className="btn-3d bg-purple-600 hover:bg-purple-700 text-white font-extrabold px-6 py-3 rounded-2xl border-b-4 border-purple-900 cursor-pointer"
                 >
-                  🔄 Chơi lại từ đầu
+                  🔄 Chơi lại
                 </button>
                 <button
                   type="button"
                   onClick={() => onGoToPage(4)}
                   className="btn-3d bg-amber-400 hover:bg-amber-500 text-slate-900 font-extrabold px-6 py-3 rounded-2xl border-b-4 border-amber-600 cursor-pointer"
                 >
-                  🎵 Sang Ga 4: Hát Cùng Metro ➡️
+                  🎵 Sang Ga 4: Hát Vui Nhộn ➡️
                 </button>
               </div>
             </div>

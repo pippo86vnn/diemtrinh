@@ -1,36 +1,53 @@
 import { STATIONS } from '../data/constants';
 
-export default function Header({ currentPage, onGoToPage, onOpenSettings }) {
+export default function Header({
+  lesson,
+  currentPage,
+  onGoToPage,
+  onGoToHub,
+  onEditLesson,
+}) {
   const percent = ((currentPage - 1) / 3) * 100;
+  const icon = lesson.icon || '📚';
 
   return (
-    <header className="bg-white/90 backdrop-blur-md rounded-3xl shadow-md border-2 border-sky-100 px-4 py-3 mb-4">
+    <header className="bg-white/95 backdrop-blur-md rounded-3xl shadow-md border-2 border-sky-100 px-4 py-3 mb-4">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md text-white text-2xl">
-            🚇
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            onClick={onGoToHub}
+            className="btn-3d shrink-0 flex items-center gap-1.5 bg-sky-100 hover:bg-sky-200 text-sky-900 font-black px-3.5 py-2.5 rounded-2xl border-2 border-sky-300 text-xs sm:text-sm cursor-pointer"
+          >
+            <span>🏠</span>
+            <span className="hidden sm:inline">Kho Bài Giảng</span>
+          </button>
+
+          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-md text-white text-2xl shrink-0">
+            {icon}
           </div>
-          <div>
-            <h1 className="font-display font-extrabold text-lg sm:text-xl text-sky-800 leading-tight">
-              Cùng Cô Diễm Trinh Đi Tàu Metro
+
+          <div className="min-w-0">
+            <h1 className="font-display font-extrabold text-base sm:text-xl text-sky-900 leading-tight truncate">
+              {lesson.title}
             </h1>
-            <p className="text-xs sm:text-sm text-sky-600 font-semibold">
-              Sách Điện Tử Tương Tác Mầm Non • 4 Nhà Ga Khám Phá
+            <p className="text-xs sm:text-sm text-sky-600 font-semibold truncate">
+              Chủ đề: {lesson.category} • 4 Nhà Ga Khám Phá
             </p>
           </div>
         </div>
 
         <button
           type="button"
-          onClick={onOpenSettings}
-          className="btn-3d flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-md border-b-4 border-orange-600 text-sm sm:text-base cursor-pointer"
+          onClick={onEditLesson}
+          className="btn-3d flex items-center gap-2 bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-extrabold px-4 py-2.5 rounded-2xl shadow-md border-b-4 border-orange-600 text-xs sm:text-sm cursor-pointer"
         >
-          <span>⚙️</span>
-          <span>Cài đặt của Cô Giáo</span>
+          <span>✏️</span>
+          <span>Sửa bài giảng này</span>
         </button>
       </div>
 
-      {/* Thanh tiến trình đường ray Tàu Metro qua 4 Nhà Ga */}
+      {/* Thanh tiến trình đường ray 4 Nhà Ga */}
       <div className="relative pt-5 pb-1 px-2 sm:px-6">
         <div className="relative h-2.5 rounded-full track-line w-full">
           <div
@@ -41,7 +58,7 @@ export default function Header({ currentPage, onGoToPage, onOpenSettings }) {
             className="absolute -top-6 -translate-x-1/2 transition-all duration-500 text-2xl drop-shadow"
             style={{ left: `${percent}%` }}
           >
-            🚆
+            {icon}
           </div>
         </div>
 
